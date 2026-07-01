@@ -53,4 +53,6 @@ if convert:
         to_currency
     )
 
-    st.success(result)
+    st.success(
+        f"{amount} {from_currency} = {result} {to_currency}"
+    )
