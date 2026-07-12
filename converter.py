@@ -1,15 +1,29 @@
 import requests
 
 
-def convert_currency(amount, from_currency, to_currency):
-
+def get_exchange_rate(from_currency, to_currency):
     url = f"https://open.er-api.com/v6/latest/{from_currency}"
 
-    response = requests.get(url)
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+    except requests.RequestException as exc:
+        raise RuntimeError("Unable to fetch exchange rates right now.") from exc
+    except ValueError as exc:
+        raise RuntimeError("The exchange rate service returned an invalid response.") from exc
 
-    data = response.json()
+    if data.get("result") == "error":
+        raise RuntimeError("The exchange rate service could not process this currency.")
 
-    rate = data["rates"][to_currency]
+    try:
+        return data["rates"][to_currency]
+    except KeyError as exc:
+        raise RuntimeError("This currency pair is not available right now.") from exc
+
+
+def convert_currency(amount, from_currency, to_currency):
+    rate = get_exchange_rate(from_currency, to_currency)
 
     converted_amount = amount * rate
 
